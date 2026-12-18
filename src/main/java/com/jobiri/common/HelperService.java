@@ -23,6 +23,15 @@ public class HelperService {
         return email.trim().toLowerCase(Locale.ENGLISH);
     }
 
+    /** Such as: +919876543210. Only Indian mobiles, so nobody can make us pay for calls to other countries. */
+    public String toIndianMobile(String phone) {
+        String digits = phone.replaceAll("[\\s()-]", "").replaceFirst("^(\\+91|91(?=\\d{10}$)|0)", "");
+        if (!digits.matches("[6-9]\\d{9}")) {
+            throw badRequest("Enter an Indian mobile number with 10 digits");
+        }
+        return "+91" + digits;
+    }
+
     /** Such as: Thu, 17 Dec at 9:00 AM */
     public String formatWhen(Instant value) {
         return WHEN.format(value.atZone(ZoneId.systemDefault()));

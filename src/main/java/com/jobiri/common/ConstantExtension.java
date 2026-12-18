@@ -1,5 +1,7 @@
 package com.jobiri.common;
 
+import java.time.ZoneId;
+
 public final class ConstantExtension {
 
     public static final String ORGANISATION = "TechNova Solutions";
@@ -18,6 +20,10 @@ public final class ConstantExtension {
 
     public static final String AGENT_NAME = "jobiri-interviewer";
     public static final String AGENT_KEY_HEADER = "X-Agent-Key";
+
+    /** Every sample candidate has a number like this. They are made up, so they must never be called. */
+    public static final String SAMPLE_PHONE_START = "+9190000";
+    public static final ZoneId CALLING_ZONE = ZoneId.of("Asia/Kolkata");
 
     private ConstantExtension() {
     }

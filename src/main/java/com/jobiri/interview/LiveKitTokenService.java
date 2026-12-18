@@ -19,6 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class LiveKitTokenService {
 
     private static final Duration LIFETIME = Duration.ofHours(1);
+    private static final Duration ADMIN_LIFETIME = Duration.ofMinutes(1);
 
     private final LiveKitProperties properties;
 
@@ -45,5 +46,16 @@ public class LiveKitTokenService {
                 .withClaim("roomConfig", Map.of("agents", List.of(agent)))
                 .sign(Algorithm.HMAC256(properties.apiSecret()));
         return new InterviewAccess(session.getId(), properties.url(), token);
+    }
+
+    /** For our own requests to LiveKit. It never leaves the backend. */
+    public String createAdminToken(String room) {
+        Instant now = Instant.now();
+        return JWT.create()
+                .withIssuer(properties.apiKey())
+                .withNotBefore(now.minusSeconds(10))
+                .withExpiresAt(now.plus(ADMIN_LIFETIME))
+                .withClaim("video", Map.of("room", room, "roomAdmin", true))
+                .sign(Algorithm.HMAC256(properties.apiSecret()));
     }
 }

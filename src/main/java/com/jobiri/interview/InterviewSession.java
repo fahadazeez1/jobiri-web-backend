@@ -32,6 +32,10 @@ public class InterviewSession {
     @Enumerated(EnumType.STRING)
     @Column(length = 20)
     private InterviewStatus status;
+    /** False for a video interview in the browser. */
+    private boolean phoneCall;
+    /** Set when nobody answered and HR allows another call. */
+    private Instant retryAt;
     private int leftWindowCount;
     private int noFaceCount;
     private int manyFacesCount;

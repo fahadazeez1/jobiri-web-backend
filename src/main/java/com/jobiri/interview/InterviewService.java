@@ -14,6 +14,7 @@ import com.jobiri.job.FlowStepType;
 import com.jobiri.job.Job;
 import com.jobiri.job.JobService;
 import com.jobiri.job.ShortlistCheck;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -36,12 +37,18 @@ import tools.jackson.databind.json.JsonMapper;
 @RequiredArgsConstructor
 public class InterviewService {
 
+    /** The agent starts within seconds. A later start would call someone when nobody expects it. */
+    private static final Duration DIAL_LIMIT = Duration.ofMinutes(1);
     private static final String VIDEO = "video";
+    static final String PHONE = "phone";
     private static final String TAB_SWITCH = "tab-switch";
     private static final String FACES = "multiple-faces";
     private static final String SECOND_VOICE = "second-voice";
     private static final Set<InterviewStatus> USED_ATTEMPTS =
             EnumSet.of(InterviewStatus.LIVE, InterviewStatus.SCORING, InterviewStatus.INTERRUPTED, InterviewStatus.FAILED);
+    /** The candidate's phone rang. A failed call is our own problem, so it does not count. */
+    static final Set<InterviewStatus> REACHED_PHONE =
+            EnumSet.of(InterviewStatus.LIVE, InterviewStatus.SCORING, InterviewStatus.COMPLETED, InterviewStatus.INTERRUPTED);
 
     private final InterviewSessionRepository sessionRepository;
     private final CandidateRepository candidateRepository;
@@ -50,6 +57,7 @@ public class InterviewService {
     private final FlowService flowService;
     private final ActivityService activityService;
     private final LiveKitTokenService tokenService;
+    private final LiveKitProperties liveKit;
     private final RecordingService recordingService;
     private final ApplicationEventPublisher events;
     private final HelperService helper;
@@ -63,7 +71,10 @@ public class InterviewService {
         if (candidate.getStage() != CandidateStage.INTERVIEW_INVITED || candidate.getInterview() != null || waiting) {
             throw helper.conflict("Your interview is not open. Refresh the page to see where you are.");
         }
-        if (sessionRepository.countByCandidateIdAndStatusIn(candidateId, USED_ATTEMPTS) >= ConstantExtension.MAX_INTERVIEW_ATTEMPTS) {
+        if (!jobService.interviewsBy(candidate.getJobId(), VIDEO)) {
+            throw helper.conflict("This interview is by phone now. Refresh the page.");
+        }
+        if (sessionRepository.countByCandidateIdAndPhoneCallAndStatusIn(candidateId, false, USED_ATTEMPTS) >= ConstantExtension.MAX_INTERVIEW_ATTEMPTS) {
             throw helper.conflict("You have used all your tries for this interview. Please contact the hiring team.");
         }
         InterviewSession session = new InterviewSession();
@@ -94,10 +105,14 @@ public class InterviewService {
         if (session.getStatus() != InterviewStatus.WAITING) {
             throw helper.conflict("This interview has already started");
         }
+        boolean phoneCall = session.isPhoneCall();
+        if (phoneCall && session.getCreatedAt().isBefore(Instant.now().minus(DIAL_LIMIT))) {
+            throw helper.conflict("It is too late to start this phone call");
+        }
         Candidate candidate = candidateService.find(session.getCandidateId());
         Job job = jobService.find(candidate.getJobId());
         return new AgentInterview(interviewId, candidate.getName(), job.getTitle(), ConstantExtension.ORGANISATION, job.getSkills(),
-                jobService.interviewSetup(job.getId()));
+                jobService.interviewSetup(job.getId()), phoneCall ? candidate.getPhone() : null, phoneCall ? liveKit.phoneTrunk() : null);
     }
 
     @Transactional
@@ -122,10 +137,20 @@ public class InterviewService {
         Candidate candidate = candidateService.find(session.getCandidateId());
         if (request.status() == InterviewStatus.COMPLETED) {
             saveResult(candidate, session, request);
+        } else if (session.isPhoneCall() && Boolean.TRUE.equals(request.noAnswer())) {
+            session.setRetryAt(nextTry(candidate));
+            activityService.log("phone", "review", "The AI called %s but did not reach them".formatted(candidate.getName()), candidate.getId());
         } else {
             recordingService.delete(session);
             activityService.log("warning", "review", candidate.getName() + "'s AI interview stopped early and has no score", candidate.getId());
         }
+    }
+
+    /** Null when the AI has called as often as HR allowed. */
+    private Instant nextTry(Candidate candidate) {
+        CallSettings settings = jsonMapper.treeToValue(jobService.interviewSetup(candidate.getJobId()).path("calling"), CallSettings.class);
+        long calls = sessionRepository.countByCandidateIdAndPhoneCallAndStatusIn(candidate.getId(), true, REACHED_PHONE);
+        return calls < settings.attempts() ? settings.firstAllowed(Instant.now().plus(Duration.ofHours(settings.retryHours()))) : null;
     }
 
     private void saveResult(Candidate candidate, InterviewSession session, AgentResultRequest request) {
@@ -139,8 +164,12 @@ public class InterviewService {
         List<SkillRating> ratings = rate(skills, answers, Objects.requireNonNullElse(request.skills(), List.of()));
         double overall = overall(skills, ratings);
         Set<String> checks = StreamSupport.stream(setup.path("integrityChecks").spliterator(), false).map(JsonNode::asString).collect(Collectors.toSet());
+        if (session.isPhoneCall()) {
+            // A phone has no camera and no browser tab.
+            checks.retainAll(Set.of(SECOND_VOICE));
+        }
         List<IntegrityFlag> flags = flags(checks, session, Objects.requireNonNullElse(request.secondVoices(), List.of()));
-        InterviewResult result = new InterviewResult(VIDEO, request.durationSeconds(), overall, ratings, answers,
+        InterviewResult result = new InterviewResult(session.isPhoneCall() ? PHONE : VIDEO, request.durationSeconds(), overall, ratings, answers,
                 risk(flags), flags, checksNotRun(checks, session, request.secondVoices()),
                 session.getRecordingBytes() > 0 ? session.getId() : null, request.summary());
         candidate.setInterview(jsonMapper.valueToTree(result));

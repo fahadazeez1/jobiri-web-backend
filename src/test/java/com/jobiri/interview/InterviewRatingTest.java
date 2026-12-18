@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 class InterviewRatingTest {
 
-    private final InterviewService service = new InterviewService(null, null, null, null, null, null, null, null, null, new HelperService(), null);
+    private final InterviewService service = new InterviewService(null, null, null, null, null, null, null, null, null, null, new HelperService(), null);
     private final List<InterviewSkill> skills =
             List.of(new InterviewSkill("technical", "Technical", 60), new InterviewSkill("communication", "Communication", 40));
 

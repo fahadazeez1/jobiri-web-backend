@@ -1,12 +1,18 @@
 package com.jobiri.candidate;
 
+import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 public interface CandidateRepository extends JpaRepository<Candidate, String> {
+
+    /** Waits for anyone else who is calling this person, so they get only one call. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Candidate> findWithLockById(String id);
 
     List<Candidate> findByOrderByAppliedOnDesc();
 

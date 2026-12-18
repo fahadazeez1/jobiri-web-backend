@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Sort;
@@ -64,6 +65,11 @@ public class JobService {
     public JsonNode interviewSetup(String jobId) {
         return setupRepository.findByJobIdAndType(jobId, SetupType.INTERVIEW).map(JobSetup::getContent)
                 .orElseThrow(() -> helper.notFound("This job has no interview questions"));
+    }
+
+    /** True when HR chose this way, "video" or "phone", for the AI interview. */
+    public boolean interviewsBy(String jobId, String mode) {
+        return StreamSupport.stream(interviewSetup(jobId).path("modes").spliterator(), false).anyMatch(item -> mode.equals(item.asString()));
     }
 
     /** On unless HR turned it off. */
