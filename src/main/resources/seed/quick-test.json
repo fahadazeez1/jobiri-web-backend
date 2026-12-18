@@ -1,0 +1,375 @@
+[
+  {
+    "job": {
+      "id": "software-developer",
+      "title": "Software Developer",
+      "department": "Engineering",
+      "location": "Bengaluru",
+      "workMode": "Hybrid",
+      "employmentType": "Full-time",
+      "experience": "1–3 years",
+      "salary": "₹6–10 lakh a year",
+      "status": "live",
+      "postedOn": null,
+      "closesOn": null,
+      "openings": 3,
+      "hiringManager": "Priya Sharma",
+      "description": "You will build and test features for our hotel booking app in Java, and fix problems that customers report. You will work with a team of five developers.",
+      "responsibilities": [
+        "Build small features from start to finish",
+        "Find and fix bugs",
+        "Write tests for your code"
+      ],
+      "requirements": [
+        "Basic knowledge of Java and object-oriented programming",
+        "Comfortable with Git and SQL",
+        "Clear communication"
+      ],
+      "perks": [
+        "Health cover",
+        "Flexible hours",
+        "Learning budget"
+      ],
+      "skills": [
+        "Java",
+        "Spring Boot",
+        "REST APIs"
+      ],
+      "steps": [
+        {
+          "id": "s1",
+          "type": "ai-interview",
+          "name": "AI interview",
+          "description": "A one-minute test interview",
+          "passMark": 5
+        }
+      ],
+      "shortlistSize": 2
+    },
+    "setup": {
+      "jobId": "software-developer",
+      "type": "interview",
+      "content": {
+        "jobId": "software-developer",
+        "modes": [
+          "video"
+        ],
+        "scripts": {
+          "video": {
+            "language": "English",
+            "voice": "asha",
+            "speed": "normal",
+            "durationMinutes": 2,
+            "greeting": "Hi {name}, welcome to your {job} interview.",
+            "questions": [
+              {
+                "id": "sd1",
+                "skillId": "communication",
+                "text": "What is your name?",
+                "expected": "Says their name clearly. A name alone is a full answer.",
+                "followUp": "none",
+                "followUpText": "",
+                "answerSeconds": 30
+              },
+              {
+                "id": "sd2",
+                "skillId": "experience",
+                "text": "How much work experience do you have?",
+                "expected": "Says how long they have worked, in years or months. A clear number is a full answer.",
+                "followUp": "none",
+                "followUpText": "",
+                "answerSeconds": 30
+              },
+              {
+                "id": "sd3",
+                "skillId": "experience",
+                "text": "What was your role in your last company?",
+                "expected": "Names their role, and at least one thing they worked on.",
+                "followUp": "none",
+                "followUpText": "",
+                "answerSeconds": 30
+              },
+              {
+                "id": "sd4",
+                "skillId": "technical",
+                "text": "What is Java?",
+                "expected": "Says that Java is an object-oriented programming language, and adds one correct fact, such as that it runs on the JVM or on many platforms.",
+                "followUp": "none",
+                "followUpText": "",
+                "answerSeconds": 30
+              }
+            ],
+            "closing": "Thank you, {name}. Goodbye.",
+            "silenceSeconds": 6,
+            "silenceReply": "Take your time. Shall I repeat the question?",
+            "timeUpReply": "Thank you. Let us move to the next question.",
+            "candidateQuestionReply": "I cannot answer that myself, but I will pass it to the hiring team."
+          },
+          "phone": {
+            "language": "English",
+            "voice": "ravi",
+            "speed": "slow",
+            "durationMinutes": 2,
+            "greeting": "Hi {name}, welcome to your {job} interview.",
+            "questions": [
+              {
+                "id": "sd1",
+                "skillId": "communication",
+                "text": "What is your name?",
+                "expected": "Says their name clearly. A name alone is a full answer.",
+                "followUp": "none",
+                "followUpText": "",
+                "answerSeconds": 30
+              },
+              {
+                "id": "sd2",
+                "skillId": "experience",
+                "text": "How much work experience do you have?",
+                "expected": "Says how long they have worked, in years or months. A clear number is a full answer.",
+                "followUp": "none",
+                "followUpText": "",
+                "answerSeconds": 30
+              },
+              {
+                "id": "sd3",
+                "skillId": "experience",
+                "text": "What was your role in your last company?",
+                "expected": "Names their role, and at least one thing they worked on.",
+                "followUp": "none",
+                "followUpText": "",
+                "answerSeconds": 30
+              },
+              {
+                "id": "sd4",
+                "skillId": "technical",
+                "text": "What is Java?",
+                "expected": "Says that Java is an object-oriented programming language, and adds one correct fact, such as that it runs on the JVM or on many platforms.",
+                "followUp": "none",
+                "followUpText": "",
+                "answerSeconds": 30
+              }
+            ],
+            "closing": "Thank you, {name}. Goodbye.",
+            "silenceSeconds": 6,
+            "silenceReply": "Hello, can you hear me? Shall I repeat the question?",
+            "timeUpReply": "Thank you. Let us move to the next question.",
+            "candidateQuestionReply": "I cannot answer that myself, but I will pass it to the hiring team."
+          }
+        },
+        "calling": {
+          "fromHour": 10,
+          "toHour": 18,
+          "attempts": 3,
+          "retryHours": 4,
+          "voicemail": "Hello {name}, this is {company} about your {job} application. We will call you again later today."
+        },
+        "skills": [
+          {
+            "id": "communication",
+            "name": "Communication",
+            "description": "Clear and easy to understand",
+            "weight": 20
+          },
+          {
+            "id": "experience",
+            "name": "Work experience",
+            "description": "Says what they did and for how long",
+            "weight": 40
+          },
+          {
+            "id": "technical",
+            "name": "Technical knowledge",
+            "description": "Correct and specific",
+            "weight": 40
+          }
+        ],
+        "neverAsk": "Age, marriage, children, religion, caste, health, disability, politics",
+        "instructions": "If they ask about salary, say that HR will discuss it later. Do not tell them their score.",
+        "integrityChecks": [
+          "tab-switch",
+          "multiple-faces",
+          "second-voice",
+          "copy-paste"
+        ]
+      }
+    }
+  },
+  {
+    "job": {
+      "id": "junior-software-developer",
+      "title": "Junior Software Developer",
+      "department": "Engineering",
+      "location": "Bengaluru",
+      "workMode": "Hybrid",
+      "employmentType": "Full-time",
+      "experience": "0–1 year",
+      "salary": "₹3–5 lakh a year",
+      "status": "live",
+      "postedOn": null,
+      "closesOn": null,
+      "openings": 2,
+      "hiringManager": "Priya Sharma",
+      "description": "You will help our team build small features for our hotel booking app. We teach you on the job, so you do not need much experience.",
+      "responsibilities": [
+        "Build small features with help from the team",
+        "Fix simple bugs",
+        "Learn how the app works"
+      ],
+      "requirements": [
+        "Basic knowledge of any programming language",
+        "Wants to learn",
+        "Clear communication"
+      ],
+      "perks": [
+        "Health cover",
+        "Flexible hours",
+        "Learning budget"
+      ],
+      "skills": [
+        "Java",
+        "HTML",
+        "SQL"
+      ],
+      "steps": [
+        {
+          "id": "s1",
+          "type": "ai-interview",
+          "name": "AI interview",
+          "description": "A short and easy interview",
+          "passMark": 5
+        }
+      ],
+      "shortlistSize": 2,
+      "suggestAfter": 2
+    },
+    "setup": {
+      "jobId": "junior-software-developer",
+      "type": "interview",
+      "content": {
+        "jobId": "junior-software-developer",
+        "modes": [
+          "video"
+        ],
+        "scripts": {
+          "video": {
+            "language": "English",
+            "voice": "asha",
+            "speed": "normal",
+            "durationMinutes": 3,
+            "greeting": "Hi {name}, welcome to your {job} interview.",
+            "questions": [
+              {
+                "id": "js1",
+                "skillId": "communication",
+                "text": "What is your name, and where do you live?",
+                "expected": "Says their name and a place. One short sentence is a full answer.",
+                "followUp": "none",
+                "followUpText": "",
+                "answerSeconds": 30
+              },
+              {
+                "id": "js2",
+                "skillId": "technical",
+                "text": "Which programming language do you like most?",
+                "expected": "Names any programming language, such as Java, Python or JavaScript, and gives one simple reason in the follow-up.",
+                "followUp": "mine",
+                "followUpText": "Why do you like it?",
+                "answerSeconds": 30
+              },
+              {
+                "id": "js3",
+                "skillId": "motivation",
+                "text": "Why do you want this job?",
+                "expected": "Gives any clear personal reason, such as wanting to learn or to build apps.",
+                "followUp": "none",
+                "followUpText": "",
+                "answerSeconds": 30
+              }
+            ],
+            "closing": "Thank you, {name}. Goodbye.",
+            "silenceSeconds": 6,
+            "silenceReply": "Take your time. Shall I repeat the question?",
+            "timeUpReply": "Thank you. Let us move to the next question.",
+            "candidateQuestionReply": "I cannot answer that myself, but I will pass it to the hiring team."
+          },
+          "phone": {
+            "language": "English",
+            "voice": "ravi",
+            "speed": "slow",
+            "durationMinutes": 3,
+            "greeting": "Hi {name}, welcome to your {job} interview.",
+            "questions": [
+              {
+                "id": "js1",
+                "skillId": "communication",
+                "text": "What is your name, and where do you live?",
+                "expected": "Says their name and a place. One short sentence is a full answer.",
+                "followUp": "none",
+                "followUpText": "",
+                "answerSeconds": 30
+              },
+              {
+                "id": "js2",
+                "skillId": "technical",
+                "text": "Which programming language do you like most?",
+                "expected": "Names any programming language, such as Java, Python or JavaScript, and gives one simple reason in the follow-up.",
+                "followUp": "mine",
+                "followUpText": "Why do you like it?",
+                "answerSeconds": 30
+              },
+              {
+                "id": "js3",
+                "skillId": "motivation",
+                "text": "Why do you want this job?",
+                "expected": "Gives any clear personal reason, such as wanting to learn or to build apps.",
+                "followUp": "none",
+                "followUpText": "",
+                "answerSeconds": 30
+              }
+            ],
+            "closing": "Thank you, {name}. Goodbye.",
+            "silenceSeconds": 6,
+            "silenceReply": "Hello, can you hear me? Shall I repeat the question?",
+            "timeUpReply": "Thank you. Let us move to the next question.",
+            "candidateQuestionReply": "I cannot answer that myself, but I will pass it to the hiring team."
+          }
+        },
+        "calling": {
+          "fromHour": 10,
+          "toHour": 18,
+          "attempts": 3,
+          "retryHours": 4,
+          "voicemail": "Hello {name}, this is {company} about your {job} application. We will call you again later today."
+        },
+        "skills": [
+          {
+            "id": "communication",
+            "name": "Communication",
+            "description": "Clear and easy to understand",
+            "weight": 30
+          },
+          {
+            "id": "technical",
+            "name": "Basic knowledge",
+            "description": "Knows a programming language and can say why they like it",
+            "weight": 40
+          },
+          {
+            "id": "motivation",
+            "name": "Motivation",
+            "description": "Gives a clear reason for wanting the job",
+            "weight": 30
+          }
+        ],
+        "neverAsk": "Age, marriage, children, religion, caste, health, disability, politics",
+        "instructions": "If they ask about salary, say that HR will discuss it later. Do not tell them their score.",
+        "integrityChecks": [
+          "tab-switch",
+          "multiple-faces",
+          "second-voice",
+          "copy-paste"
+        ]
+      }
+    }
+  }
+]

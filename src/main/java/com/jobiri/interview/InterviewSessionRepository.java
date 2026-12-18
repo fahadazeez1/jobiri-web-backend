@@ -1,0 +1,32 @@
+package com.jobiri.interview;
+
+import java.util.Collection;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+
+public interface InterviewSessionRepository extends JpaRepository<InterviewSession, String> {
+
+    long countByCandidateIdAndStatusIn(String candidateId, Collection<InterviewStatus> statuses);
+
+    /** Adds in the database, so two events at the same moment are both counted. */
+    @Modifying
+    @Query(value = """
+            UPDATE interview_session
+            SET left_window_count = left_window_count + :leftWindow,
+                no_face_count = no_face_count + :noFace,
+                many_faces_count = many_faces_count + :manyFaces,
+                face_check_count = face_check_count + :faceCheck
+            WHERE id = :sessionId AND status IN ('WAITING', 'LIVE')
+            """, nativeQuery = true)
+    void addEvent(String sessionId, int leftWindow, int noFace, int manyFaces, int faceCheck);
+
+    /** The limit stops a broken browser from filling the row. */
+    @Modifying
+    @Query(value = """
+            UPDATE interview_session
+            SET moments = JSON_ARRAY_APPEND(IF(COALESCE(JSON_TYPE(moments), 'NULL') = 'ARRAY', moments, JSON_ARRAY()), '$', JSON_OBJECT('type', :type, 'at', :at))
+            WHERE id = :sessionId AND status IN ('WAITING', 'LIVE') AND COALESCE(JSON_LENGTH(moments), 0) < 300
+            """, nativeQuery = true)
+    void addMoment(String sessionId, String type, int at);
+}

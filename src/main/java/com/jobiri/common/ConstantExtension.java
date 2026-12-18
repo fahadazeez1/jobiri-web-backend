@@ -1,0 +1,22 @@
+package com.jobiri.common;
+
+public final class ConstantExtension {
+
+    public static final String ORGANISATION = "TechNova Solutions";
+    public static final String ADMIN_NAME = "Priya Sharma";
+    public static final String DEMO_OTP = "123456";
+    public static final String REVIEW = "review";
+    public static final String DEFAULT_SOURCE = "Career page";
+    public static final int MAX_ACTIVITIES = 40;
+    public static final int MAX_INTERVIEW_ATTEMPTS = 3;
+    public static final int MAX_SCORE = 10;
+    public static final int SHORT_ID = 8;
+
+    public static final String CONTENT_DEFAULT_INTERVIEW = "defaultInterview";
+
+    public static final String AGENT_NAME = "jobiri-interviewer";
+    public static final String AGENT_KEY_HEADER = "X-Agent-Key";
+
+    private ConstantExtension() {
+    }
+}
