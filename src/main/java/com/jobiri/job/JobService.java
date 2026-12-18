@@ -94,6 +94,7 @@ public class JobService {
         job.setWorkMode(request.workMode());
         job.setEmploymentType(request.employmentType());
         job.setExperience(request.experience());
+        job.setLevel(request.level());
         job.setSalary(request.salary());
         job.setStatus(JobStatus.DRAFT);
         job.setClosesOn(request.closesOn());

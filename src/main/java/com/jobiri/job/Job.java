@@ -29,6 +29,10 @@ public class Job {
     private String workMode;
     private String employmentType;
     private String experience;
+    /** Empty for jobs posted before the level was asked. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private JobLevel level;
     private String salary;
     @Enumerated(EnumType.STRING)
     @Column(length = 20)

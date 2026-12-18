@@ -10,7 +10,7 @@ import java.util.List;
 
 public record CreateJobRequest(
         @NotBlank String title, @NotBlank String department, @NotBlank String location, @NotBlank String workMode,
-        @NotBlank String employmentType, @NotBlank String experience, String salary, LocalDate closesOn, @Min(1) int openings,
+        @NotBlank String employmentType, @NotBlank String experience, @NotNull JobLevel level, String salary, LocalDate closesOn, @Min(1) int openings,
         String hiringManager, @NotBlank String description, List<String> responsibilities, List<String> requirements, List<String> perks,
         @NotEmpty List<String> skills, @NotNull List<@Valid FlowStep> steps, @Min(1) int shortlistSize) {
 }

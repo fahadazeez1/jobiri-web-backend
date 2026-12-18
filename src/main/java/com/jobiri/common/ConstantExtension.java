@@ -13,6 +13,8 @@ public final class ConstantExtension {
     public static final int SHORT_ID = 8;
 
     public static final String CONTENT_DEFAULT_INTERVIEW = "defaultInterview";
+    public static final String CONTENT_LOOKUPS = "lookups";
+    public static final String LOOKUP_JOB_LEVEL = "jobLevel";
 
     public static final String AGENT_NAME = "jobiri-interviewer";
     public static final String AGENT_KEY_HEADER = "X-Agent-Key";

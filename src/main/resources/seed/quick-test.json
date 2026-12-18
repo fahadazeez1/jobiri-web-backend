@@ -8,6 +8,7 @@
       "workMode": "Hybrid",
       "employmentType": "Full-time",
       "experience": "1–3 years",
+      "level": "junior",
       "salary": "₹6–10 lakh a year",
       "status": "live",
       "postedOn": null,
@@ -203,6 +204,7 @@
       "workMode": "Hybrid",
       "employmentType": "Full-time",
       "experience": "0–1 year",
+      "level": "fresher",
       "salary": "₹3–5 lakh a year",
       "status": "live",
       "postedOn": null,
@@ -259,15 +261,6 @@
             "greeting": "Hi {name}, welcome to your {job} interview.",
             "questions": [
               {
-                "id": "js1",
-                "skillId": "communication",
-                "text": "What is your name, and where do you live?",
-                "expected": "Says their name and a place. One short sentence is a full answer.",
-                "followUp": "none",
-                "followUpText": "",
-                "answerSeconds": 30
-              },
-              {
                 "id": "js2",
                 "skillId": "technical",
                 "text": "Which programming language do you like most?",
@@ -299,15 +292,6 @@
             "durationMinutes": 3,
             "greeting": "Hi {name}, welcome to your {job} interview.",
             "questions": [
-              {
-                "id": "js1",
-                "skillId": "communication",
-                "text": "What is your name, and where do you live?",
-                "expected": "Says their name and a place. One short sentence is a full answer.",
-                "followUp": "none",
-                "followUpText": "",
-                "answerSeconds": 30
-              },
               {
                 "id": "js2",
                 "skillId": "technical",
