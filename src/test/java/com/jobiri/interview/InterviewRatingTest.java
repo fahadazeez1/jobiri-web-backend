@@ -51,6 +51,28 @@ class InterviewRatingTest {
     }
 
     @Test
+    void flagsAPhoneAndLookingAwayWithTimes() {
+        InterviewSession session = new InterviewSession();
+        session.setMoments(List.of(new SessionMoment(SessionEvent.ATTENTION_CHECK_ON, 0), new SessionMoment(SessionEvent.LOOKING_AWAY, 20),
+                new SessionMoment(SessionEvent.PHONE_VISIBLE, 70)));
+        List<IntegrityFlag> flags = service.flags(Set.of("looking-away", "phone-visible"), session, List.of());
+        assertThat(flags).extracting(IntegrityFlag::label).containsExactly("Phone in view", "Looked away");
+        assertThat(flags).extracting(IntegrityFlag::time).containsExactly("01:10", "00:20");
+        assertThat(service.flags(Set.of("phone-visible"), session, List.of())).hasSize(1);
+        assertThat(service.checksNotRun(Set.of("looking-away", "phone-visible", "second-screen"), session, List.of())).containsExactly("Second screen");
+    }
+
+    @Test
+    void aPhoneCountsMoreThanALookAway() {
+        IntegrityFlag phone = IntegrityFlag.noticed("Phone in view", "", 1, List.of());
+        IntegrityFlag look = IntegrityFlag.noticed("Looked away", "", 1, List.of());
+        assertThat(service.risk(List.of())).isEqualTo("low");
+        assertThat(service.risk(List.of(phone))).isEqualTo("medium");
+        assertThat(service.risk(List.of(look, look))).isEqualTo("medium");
+        assertThat(service.risk(List.of(phone, look))).isEqualTo("high");
+    }
+
+    @Test
     void namesTheChecksThatNeverRan() {
         InterviewSession session = new InterviewSession();
         assertThat(service.checksNotRun(Set.of("multiple-faces", "second-voice"), session, null)).containsExactly("Faces on camera", "Second voice");

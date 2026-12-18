@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -39,17 +40,18 @@ public class InterviewController {
     /** Reads one byte more than allowed at most, so a huge request cannot fill the memory. */
     @PostMapping("/{interviewId}/recording/{part}")
     public ResponseEntity<?> addRecordingPart(@PathVariable String interviewId, @PathVariable int part,
-            @RequestHeader(HttpHeaders.CONTENT_TYPE) MediaType type, InputStream body) throws IOException {
-        recordingService.addPart(interviewId, part, type, body.readNBytes(RecordingService.MAX_PART_BYTES + 1));
+            @RequestParam(defaultValue = "CAMERA") RecordingKind kind, @RequestHeader(HttpHeaders.CONTENT_TYPE) MediaType type,
+            InputStream body) throws IOException {
+        recordingService.addPart(interviewId, kind, part, type, body.readNBytes(RecordingService.MAX_PART_BYTES + 1));
         return ResponseEntity.noContent().build();
     }
 
     /** Spring answers "range" requests by itself, so HR can jump to any moment. */
     @GetMapping("/{interviewId}/recording")
-    public ResponseEntity<?> recording(@PathVariable String interviewId) {
-        InterviewSession session = recordingService.findRecorded(interviewId);
-        return ResponseEntity.ok().contentType(MediaType.parseMediaType(session.getRecordingType())).cacheControl(CacheControl.noStore())
-                .body(recordingService.open(session));
+    public ResponseEntity<?> recording(@PathVariable String interviewId, @RequestParam(defaultValue = "CAMERA") RecordingKind kind) {
+        InterviewSession session = recordingService.findRecorded(interviewId, kind);
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(session.recording(kind).getType())).cacheControl(CacheControl.noStore())
+                .body(recordingService.open(session, kind));
     }
 
     @PostMapping("/{interviewId}/events")

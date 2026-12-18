@@ -5,22 +5,20 @@ import java.util.List;
 /** Moments are empty for flags that only have a total. */
 public record IntegrityFlag(String time, String label, String detail, List<FlagMoment> moments) {
 
+    public static final String SECOND_VOICE = "A second voice";
     private static final String TOTAL = "Total";
 
     public static IntegrityFlag leftWindow(int times, String stepName, List<FlagMoment> moments) {
         return flag("Left the window", "%s during %s.".formatted(count(times), stepName), moments);
     }
 
-    public static IntegrityFlag manyFaces(int times, List<FlagMoment> moments) {
-        return flag("More than one face", "%s. Someone else was in the camera view. It can also be a picture on the wall.".formatted(count(times)), moments);
-    }
-
-    public static IntegrityFlag noFace(int times, List<FlagMoment> moments) {
-        return flag("No face in view", "%s. They may have looked away, or the camera was off.".formatted(count(times)), moments);
+    /** Something the browser noticed. The meaning tells HR what it can be. */
+    public static IntegrityFlag noticed(String label, String meaning, int times, List<FlagMoment> moments) {
+        return flag(label, "%s. %s".formatted(count(times), meaning), moments);
     }
 
     public static IntegrityFlag secondVoice(List<FlagMoment> moments) {
-        return flag("A second voice", "%s. It can also be background talk. Listen to the recording to be sure.".formatted(count(moments.size())), moments);
+        return flag(SECOND_VOICE, "%s. It can also be background talk. Listen to the recording to be sure.".formatted(count(moments.size())), moments);
     }
 
     private static IntegrityFlag flag(String label, String detail, List<FlagMoment> moments) {

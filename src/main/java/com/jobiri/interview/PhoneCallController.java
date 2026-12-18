@@ -1,7 +1,6 @@
 package com.jobiri.interview;
 
 import jakarta.validation.Valid;
-import java.util.Collections;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -32,7 +31,7 @@ public class PhoneCallController {
     }
 
     @GetMapping
-    public ResponseEntity<?> latest(@PathVariable String candidateId) {
-        return ResponseEntity.ok(Collections.singletonMap("call", phoneCallService.latest(candidateId)));
+    public ResponseEntity<?> history(@PathVariable String candidateId) {
+        return ResponseEntity.ok(phoneCallService.history(candidateId));
     }
 }

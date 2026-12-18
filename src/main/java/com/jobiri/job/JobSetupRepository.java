@@ -11,5 +11,7 @@ public interface JobSetupRepository extends JpaRepository<JobSetup, Long> {
 
     List<JobSetup> findByJobId(String jobId);
 
+    List<JobSetup> findByType(SetupType type);
+
     List<JobSetup> findByJobIdIn(Collection<String> jobIds);
 }

@@ -16,6 +16,8 @@ public interface InterviewSessionRepository extends JpaRepository<InterviewSessi
 
     Optional<InterviewSession> findFirstByCandidateIdAndPhoneCallTrueOrderByCreatedAtDesc(String candidateId);
 
+    List<InterviewSession> findByCandidateIdAndPhoneCallTrueOrderByCreatedAtDesc(String candidateId);
+
     List<InterviewSession> findByRetryAtLessThanEqual(Instant now);
 
     @Modifying

@@ -77,6 +77,11 @@ public class JobService {
         return interviewSetup(jobId).path("recordVideo").asBoolean(true);
     }
 
+    /** Off unless HR turned it on, because a screen can show private things. */
+    public boolean recordsScreen(String jobId) {
+        return interviewSetup(jobId).path("recordScreen").asBoolean(false);
+    }
+
     /** Live jobs, plus the one being opened, so people who already applied can still see a closed job. */
     public PublicJobs findPublic(String jobId) {
         List<Job> live = jobRepository.findByStatusOrderByPostedOnDesc(JobStatus.LIVE);

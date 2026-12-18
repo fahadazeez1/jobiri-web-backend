@@ -11,6 +11,7 @@ import com.jobiri.candidate.IntegrityFlag;
 import com.jobiri.common.ConstantExtension;
 import com.jobiri.common.HelperService;
 import com.jobiri.job.FlowStepType;
+import com.jobiri.job.IntegrityCheck;
 import com.jobiri.job.Job;
 import com.jobiri.job.JobService;
 import com.jobiri.job.ShortlistCheck;
@@ -41,9 +42,9 @@ public class InterviewService {
     private static final Duration DIAL_LIMIT = Duration.ofMinutes(1);
     private static final String VIDEO = "video";
     static final String PHONE = "phone";
-    private static final String TAB_SWITCH = "tab-switch";
-    private static final String FACES = "multiple-faces";
-    private static final String SECOND_VOICE = "second-voice";
+    private static final int HIGH_RISK_POINTS = 3;
+    private static final Set<String> STRONG_FLAGS = Set.of(SessionEvent.PHONE_VISIBLE.getLabel(), SessionEvent.MANY_FACES.getLabel(),
+            SessionEvent.VIRTUAL_CAMERA.getLabel(), IntegrityFlag.SECOND_VOICE);
     private static final Set<InterviewStatus> USED_ATTEMPTS =
             EnumSet.of(InterviewStatus.LIVE, InterviewStatus.SCORING, InterviewStatus.INTERRUPTED, InterviewStatus.FAILED);
     /** The candidate's phone rang. A failed call is our own problem, so it does not count. */
@@ -95,8 +96,8 @@ public class InterviewService {
         SessionEvent event = request.type();
         sessionRepository.addEvent(interviewId, event == SessionEvent.LEFT_WINDOW ? 1 : 0, event == SessionEvent.NO_FACE ? 1 : 0,
                 event == SessionEvent.MANY_FACES ? 1 : 0, event == SessionEvent.FACE_CHECK_ON ? 1 : 0);
-        if (request.at() != null && event != SessionEvent.FACE_CHECK_ON) {
-            sessionRepository.addMoment(interviewId, event.getValue(), request.at());
+        if (event != SessionEvent.FACE_CHECK_ON) {
+            sessionRepository.addMoment(interviewId, event.getValue(), Objects.requireNonNullElse(request.at(), 0));
         }
     }
 
@@ -133,6 +134,7 @@ public class InterviewService {
         session.setStatus(request.status());
         session.setTranscript(request.transcript());
         session.setProblem(request.problem());
+        session.setTalkSeconds(request.durationSeconds() > 0 ? request.durationSeconds() : null);
         session.setEndedAt(Instant.now());
         Candidate candidate = candidateService.find(session.getCandidateId());
         if (request.status() == InterviewStatus.COMPLETED) {
@@ -140,6 +142,8 @@ public class InterviewService {
         } else if (session.isPhoneCall() && Boolean.TRUE.equals(request.noAnswer())) {
             session.setRetryAt(nextTry(candidate));
             activityService.log("phone", "review", "The AI called %s but did not reach them".formatted(candidate.getName()), candidate.getId());
+        } else if (session.isPhoneCall()) {
+            activityService.log("phone", "review", "The AI called %s. %s".formatted(candidate.getName(), request.problem()), candidate.getId());
         } else {
             recordingService.delete(session);
             activityService.log("warning", "review", candidate.getName() + "'s AI interview stopped early and has no score", candidate.getId());
@@ -166,12 +170,15 @@ public class InterviewService {
         Set<String> checks = StreamSupport.stream(setup.path("integrityChecks").spliterator(), false).map(JsonNode::asString).collect(Collectors.toSet());
         if (session.isPhoneCall()) {
             // A phone has no camera and no browser tab.
-            checks.retainAll(Set.of(SECOND_VOICE));
+            checks.retainAll(Set.of(IntegrityCheck.SECOND_VOICE.getValue()));
         }
         List<IntegrityFlag> flags = flags(checks, session, Objects.requireNonNullElse(request.secondVoices(), List.of()));
+        List<String> notRun = checksNotRun(checks, session, request.secondVoices());
+        if (!session.isPhoneCall() && jobService.recordsScreen(job.getId()) && session.getScreen().getBytes() == 0) {
+            notRun.add("Screen recording");
+        }
         InterviewResult result = new InterviewResult(session.isPhoneCall() ? PHONE : VIDEO, request.durationSeconds(), overall, ratings, answers,
-                risk(flags), flags, checksNotRun(checks, session, request.secondVoices()),
-                session.getRecordingBytes() > 0 ? session.getId() : null, request.summary());
+                risk(flags), flags, notRun, recordingId(session, RecordingKind.CAMERA), recordingId(session, RecordingKind.SCREEN), request.summary());
         candidate.setInterview(jsonMapper.valueToTree(result));
         boolean passed = overall >= flowService.passMark(job.getSteps(), FlowStepType.AI_INTERVIEW);
         // HR may have decided already while the interview was running.
@@ -190,22 +197,36 @@ public class InterviewService {
         events.publishEvent(new ShortlistCheck(job.getId()));
     }
 
+    /** Null when nothing was recorded. */
+    private String recordingId(InterviewSession session, RecordingKind kind) {
+        return session.recording(kind).getBytes() > 0 ? session.getId() : null;
+    }
+
     /** Only the checks that HR turned on become flags. They never change the score. */
     List<IntegrityFlag> flags(Set<String> checks, InterviewSession session, List<SecondVoice> secondVoices) {
         List<IntegrityFlag> flags = new ArrayList<>();
-        if (checks.contains(TAB_SWITCH) && session.getLeftWindowCount() > 0) {
-            flags.add(IntegrityFlag.leftWindow(session.getLeftWindowCount(), "the interview", moments(session, SessionEvent.LEFT_WINDOW)));
+        for (SessionEvent event : SessionEvent.values()) {
+            List<FlagMoment> moments = moments(session, event);
+            int times = times(session, event, moments);
+            boolean wanted = event.getLabel() != null && (event.getCheck() == null || checks.contains(event.getCheck().getValue()));
+            if (wanted && times > 0) {
+                flags.add(IntegrityFlag.noticed(event.getLabel(), event.getMeaning(), times, moments));
+            }
         }
-        if (checks.contains(FACES) && session.getManyFacesCount() > 0) {
-            flags.add(IntegrityFlag.manyFaces(session.getManyFacesCount(), moments(session, SessionEvent.MANY_FACES)));
-        }
-        if (checks.contains(FACES) && session.getNoFaceCount() > 0) {
-            flags.add(IntegrityFlag.noFace(session.getNoFaceCount(), moments(session, SessionEvent.NO_FACE)));
-        }
-        if (checks.contains(SECOND_VOICE) && !secondVoices.isEmpty()) {
+        if (checks.contains(IntegrityCheck.SECOND_VOICE.getValue()) && !secondVoices.isEmpty()) {
             flags.add(IntegrityFlag.secondVoice(secondVoices.stream().map(voice -> new FlagMoment(voice.startsAt(), voice.text())).toList()));
         }
         return flags;
+    }
+
+    private int times(InterviewSession session, SessionEvent event, List<FlagMoment> moments) {
+        return switch (event) {
+            case LEFT_WINDOW -> session.getLeftWindowCount();
+            case NO_FACE -> session.getNoFaceCount();
+            case MANY_FACES -> session.getManyFacesCount();
+            case FACE_CHECK_ON -> session.getFaceCheckCount();
+            default -> moments.size();
+        };
     }
 
     private List<FlagMoment> moments(InterviewSession session, SessionEvent type) {
@@ -215,21 +236,31 @@ public class InterviewService {
 
     List<String> checksNotRun(Set<String> checks, InterviewSession session, List<SecondVoice> secondVoices) {
         List<String> missing = new ArrayList<>();
-        if (checks.contains(FACES) && session.getFaceCheckCount() == 0) {
-            missing.add("Faces on camera");
-        }
-        if (checks.contains(SECOND_VOICE) && secondVoices == null) {
-            missing.add("Second voice");
-        }
+        addMissing(missing, checks, IntegrityCheck.FACES, "Faces on camera", started(session, SessionEvent.FACE_CHECK_ON));
+        addMissing(missing, checks, IntegrityCheck.LOOKING_AWAY, "Looking away", started(session, SessionEvent.ATTENTION_CHECK_ON));
+        addMissing(missing, checks, IntegrityCheck.PHONE_VISIBLE, "Phone in view", started(session, SessionEvent.ATTENTION_CHECK_ON));
+        addMissing(missing, checks, IntegrityCheck.SECOND_SCREEN, "Second screen", started(session, SessionEvent.SCREEN_CHECK_ON));
+        addMissing(missing, checks, IntegrityCheck.SECOND_VOICE, "Second voice", secondVoices != null);
         return missing;
     }
 
-    private String risk(List<IntegrityFlag> flags) {
-        return switch (flags.size()) {
-            case 0 -> "low";
-            case 1 -> "medium";
-            default -> "high";
-        };
+    private void addMissing(List<String> missing, Set<String> checks, IntegrityCheck check, String name, boolean started) {
+        if (checks.contains(check.getValue()) && !started) {
+            missing.add(name);
+        }
+    }
+
+    private boolean started(InterviewSession session, SessionEvent event) {
+        return times(session, event, moments(session, event)) > 0;
+    }
+
+    /** A phone or another person says more than one look to the side, so it counts double. */
+    String risk(List<IntegrityFlag> flags) {
+        int points = flags.stream().mapToInt(flag -> STRONG_FLAGS.contains(flag.label()) ? 2 : 1).sum();
+        if (points == 0) {
+            return "low";
+        }
+        return points < HIGH_RISK_POINTS ? "medium" : "high";
     }
 
     /** A skill with its own questions gets their average. Other skills, such as communication, use the AI's score for the whole talk. */

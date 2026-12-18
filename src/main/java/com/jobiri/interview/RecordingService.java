@@ -21,7 +21,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Keeps one video file per interview. The browser sends it in small parts while the interview runs. */
+/** Keeps the camera and the screen of each interview, one file for each. The browser sends it in small parts while the interview runs. */
 @Service
 @RequiredArgsConstructor
 public class RecordingService {
@@ -41,59 +41,65 @@ public class RecordingService {
 
     /** Parts must arrive in order. A part that was already saved is ignored, so the browser can safely try again. */
     @Transactional
-    public void addPart(String interviewId, int part, MediaType type, byte[] bytes) {
+    public void addPart(String interviewId, RecordingKind kind, int part, MediaType type, byte[] bytes) {
         InterviewSession session = find(interviewId);
+        RecordingFile recording = session.recording(kind);
         boolean tooLate = session.getEndedAt() != null && session.getEndedAt().plus(LATE_PARTS).isBefore(Instant.now());
-        String jobId = candidateService.find(session.getCandidateId()).getJobId();
-        if (tooLate || NO_RESULT.contains(session.getStatus()) || !jobService.recordsVideo(jobId)) {
+        if (tooLate || session.isPhoneCall() || NO_RESULT.contains(session.getStatus()) || !isTurnedOn(session, kind)) {
             throw helper.conflict("This interview is not being recorded");
         }
         String fileType = type.getType() + "/" + type.getSubtype();
-        if (!TYPES.contains(fileType) || bytes.length == 0 || bytes.length > MAX_PART_BYTES
-                || session.getRecordingBytes() + bytes.length > MAX_FILE_BYTES) {
+        if (!TYPES.contains(fileType) || bytes.length == 0 || bytes.length > MAX_PART_BYTES || recording.getBytes() + bytes.length > MAX_FILE_BYTES) {
             throw helper.badRequest("This part of the recording cannot be saved");
         }
-        if (part < session.getRecordingParts()) {
+        if (part < recording.getParts()) {
             return;
         }
-        if (part > session.getRecordingParts()) {
+        if (part > recording.getParts()) {
             throw helper.conflict("A part of the recording is missing");
         }
-        write(session, bytes);
-        session.setRecordingType(fileType);
-        session.setRecordingParts(part + 1);
-        session.setRecordingBytes(session.getRecordingBytes() + bytes.length);
+        write(file(session, kind), recording.getBytes(), bytes);
+        recording.setType(fileType);
+        recording.setParts(part + 1);
+        recording.setBytes(recording.getBytes() + bytes.length);
     }
 
-    public InterviewSession findRecorded(String interviewId) {
+    public InterviewSession findRecorded(String interviewId, RecordingKind kind) {
         InterviewSession session = find(interviewId);
-        if (session.getRecordingBytes() == 0 || !Files.exists(file(session))) {
+        if (session.recording(kind).getBytes() == 0 || !Files.exists(file(session, kind))) {
             throw helper.notFound("This interview has no recording");
         }
         return session;
     }
 
-    public Resource open(InterviewSession session) {
-        return new FileSystemResource(file(session));
+    public Resource open(InterviewSession session, RecordingKind kind) {
+        return new FileSystemResource(file(session, kind));
     }
 
-    /** An interview without a result is taken again, so nobody needs its video. */
+    /** An interview without a result is taken again, so nobody needs its recordings. */
     public void delete(InterviewSession session) {
         try {
-            Files.deleteIfExists(file(session));
-            session.setRecordingBytes(0);
+            for (RecordingKind kind : RecordingKind.values()) {
+                Files.deleteIfExists(file(session, kind));
+                session.recording(kind).setBytes(0);
+            }
         } catch (IOException error) {
             throw new UncheckedIOException(error);
         }
     }
 
+    private boolean isTurnedOn(InterviewSession session, RecordingKind kind) {
+        String jobId = candidateService.find(session.getCandidateId()).getJobId();
+        return kind == RecordingKind.SCREEN ? jobService.recordsScreen(jobId) : jobService.recordsVideo(jobId);
+    }
+
     /** Writes after the last saved part, so half a part from a failed try is overwritten. */
-    private void write(InterviewSession session, byte[] bytes) {
+    private void write(Path file, long savedBytes, byte[] bytes) {
         try {
             Files.createDirectories(properties.folder());
-            try (FileChannel channel = FileChannel.open(file(session), StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
-                channel.truncate(session.getRecordingBytes());
-                channel.position(session.getRecordingBytes());
+            try (FileChannel channel = FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
+                channel.truncate(savedBytes);
+                channel.position(savedBytes);
                 ByteBuffer buffer = ByteBuffer.wrap(bytes);
                 while (buffer.hasRemaining()) {
                     channel.write(buffer);
@@ -104,8 +110,8 @@ public class RecordingService {
         }
     }
 
-    private Path file(InterviewSession session) {
-        return properties.folder().resolve(session.getId());
+    private Path file(InterviewSession session, RecordingKind kind) {
+        return properties.folder().resolve(session.getId() + (kind == RecordingKind.SCREEN ? "-screen" : ""));
     }
 
     private InterviewSession find(String interviewId) {

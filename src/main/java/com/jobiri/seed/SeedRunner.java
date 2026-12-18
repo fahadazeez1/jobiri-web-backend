@@ -2,12 +2,16 @@ package com.jobiri.seed;
 
 import com.jobiri.activity.ActivityRepository;
 import com.jobiri.candidate.CandidateRepository;
+import com.jobiri.common.ConstantExtension;
 import com.jobiri.content.StaticContent;
 import com.jobiri.content.StaticContentRepository;
 import com.jobiri.conversation.ConversationRepository;
+import com.jobiri.job.IntegrityCheck;
 import com.jobiri.job.Job;
 import com.jobiri.job.JobRepository;
+import com.jobiri.job.JobSetup;
 import com.jobiri.job.JobSetupRepository;
+import com.jobiri.job.SetupType;
 import com.jobiri.meeting.MeetingRepository;
 import com.jobiri.note.CandidateNoteRepository;
 import java.io.IOException;
@@ -15,7 +19,9 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.StreamSupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
@@ -23,7 +29,10 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /** Puts the sample data into an empty database, and adds the short test jobs wherever they are missing. */
 @Slf4j
@@ -33,6 +42,8 @@ public class SeedRunner implements ApplicationRunner {
 
     private static final String SEED_FILE = "seed/seed.json";
     private static final String QUICK_TEST_FILE = "seed/quick-test.json";
+    private static final String CHECKS = "integrityChecks";
+    private static final List<IntegrityCheck> NEW_CHECKS = List.of(IntegrityCheck.LOOKING_AWAY, IntegrityCheck.PHONE_VISIBLE, IntegrityCheck.SECOND_SCREEN);
     private static final Pattern DATE = Pattern.compile("\"(\\d{4}-\\d{2}-\\d{2})(T[\\d:.]+Z)?\"");
 
     private final JobRepository jobRepository;
@@ -54,6 +65,33 @@ public class SeedRunner implements ApplicationRunner {
         for (QuickTest quickTest : jsonMapper.readValue(read(QUICK_TEST_FILE), QuickTest[].class)) {
             addQuickTest(quickTest);
         }
+        turnOnNewChecks();
+    }
+
+    /** Runs once. Jobs that already watch the camera also get the newer camera and screen checks. HR can turn them off again. */
+    private void turnOnNewChecks() {
+        StaticContent defaults = contentRepository.findById(ConstantExtension.CONTENT_DEFAULT_INTERVIEW).orElse(null);
+        if (defaults == null || hasCheck(defaults.getContent(), IntegrityCheck.LOOKING_AWAY)) {
+            return;
+        }
+        defaults.setContent(withNewChecks(defaults.getContent()));
+        contentRepository.save(defaults);
+        List<JobSetup> setups = setupRepository.findByType(SetupType.INTERVIEW).stream()
+                .filter(setup -> hasCheck(setup.getContent(), IntegrityCheck.FACES)).toList();
+        setups.forEach(setup -> setup.setContent(withNewChecks(setup.getContent())));
+        setupRepository.saveAll(setups);
+        log.info("Turned on the new cheating checks for {} jobs", setups.size());
+    }
+
+    private boolean hasCheck(JsonNode setup, IntegrityCheck check) {
+        return StreamSupport.stream(setup.path(CHECKS).spliterator(), false).anyMatch(item -> check.getValue().equals(item.asString()));
+    }
+
+    private JsonNode withNewChecks(JsonNode setup) {
+        ObjectNode changed = setup.deepCopy().asObject();
+        ArrayNode checks = changed.withArray(CHECKS);
+        NEW_CHECKS.stream().filter(check -> !hasCheck(setup, check)).forEach(check -> checks.add(check.getValue()));
+        return changed;
     }
 
     private void addQuickTest(QuickTest quickTest) {

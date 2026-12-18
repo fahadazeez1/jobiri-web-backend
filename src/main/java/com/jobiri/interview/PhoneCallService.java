@@ -11,6 +11,7 @@ import com.jobiri.job.JobService;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +28,8 @@ import tools.jackson.databind.json.JsonMapper;
 @RequiredArgsConstructor
 public class PhoneCallService {
 
+    private static final String CANDIDATE = "candidate";
+    private static final String OUTSIDE_HOURS = "The candidate was ready outside the calling hours";
     /** Dialling and ringing are over by then, so a call that still waits never started. */
     private static final Duration RING_LIMIT = Duration.ofMinutes(2);
     /** A call that is still open after this was lost, so it must not block a new one. */
@@ -65,7 +68,7 @@ public class PhoneCallService {
 
     /**
      * The candidate reached their phone interview, so the AI rings them, or plans it for when calls are allowed.
-     * Opening the page again does not ring again. Only the candidate's own click does.
+     * Opening the page again does not ring again. Only the candidate's own click does, and it works at any hour.
      */
     public PhoneCall callOnArrival(String candidateId, boolean again) {
         PhoneCall latest = latest(candidateId);
@@ -76,14 +79,19 @@ public class PhoneCallService {
         if (candidate.getNextInvite() != null && candidate.getNextInvite().waiting()) {
             throw helper.conflict("Your interview is not open yet. Refresh the page to see where you are.");
         }
-        return settings(candidate).allows(Instant.now())
+        return again || settings(candidate).allows(Instant.now())
                 ? call(candidateId, candidate.getPhone())
                 : toCall(transaction.execute(status -> plan(candidateId)));
     }
 
     /** Null when this person was never called. */
-    public PhoneCall latest(String candidateId) {
+    private PhoneCall latest(String candidateId) {
         return sessionRepository.findFirstByCandidateIdAndPhoneCallTrueOrderByCreatedAtDesc(candidateId).map(this::toCall).orElse(null);
+    }
+
+    /** Every call to this person, newest first. */
+    public List<PhoneCall> history(String candidateId) {
+        return sessionRepository.findByCandidateIdAndPhoneCallTrueOrderByCreatedAtDesc(candidateId).stream().map(this::toCall).toList();
     }
 
     /** Calls again people who did not answer, as often as HR allowed. */
@@ -109,10 +117,6 @@ public class PhoneCallService {
     private InterviewSession reserve(String candidateId, String phone) {
         Candidate candidate = lockForCall(candidateId);
         CallSettings settings = settings(candidate);
-        if (!settings.allows(Instant.now())) {
-            throw helper.conflict("This job allows calls only from %d:00 to %d:00. You can change this in the AI interview setup."
-                    .formatted(settings.fromHour(), settings.toHour()));
-        }
         String number = helper.toIndianMobile(phone);
         if (number.startsWith(ConstantExtension.SAMPLE_PHONE_START)) {
             throw helper.badRequest("This is a made-up sample number, and it could belong to a stranger. Enter the candidate's real number.");
@@ -137,7 +141,7 @@ public class PhoneCallService {
         Candidate candidate = lockForCall(candidateId);
         sessionRepository.stopRetries(candidateId);
         InterviewSession session = newSession(candidateId, InterviewStatus.FAILED);
-        session.setProblem("The candidate was ready outside the calling hours");
+        session.setProblem(OUTSIDE_HOURS);
         session.setRetryAt(settings(candidate).firstAllowed(Instant.now()));
         return sessionRepository.save(session);
     }
@@ -189,8 +193,14 @@ public class PhoneCallService {
     private PhoneCall toCall(InterviewSession session) {
         if (!session.getStatus().isFinal() && !isActive(session)) {
             return new PhoneCall(session.getId(), InterviewStatus.FAILED, "The AI agent did not finish the call. Check that it is running.",
-                    session.getCreatedAt(), null);
+                    session.getCreatedAt(), null, null, null, false);
         }
-        return new PhoneCall(session.getId(), session.getStatus(), session.getProblem(), session.getCreatedAt(), session.getRetryAt());
+        return new PhoneCall(session.getId(), session.getStatus(), session.getProblem(), session.getCreatedAt(), session.getRetryAt(),
+                session.getTalkSeconds(), lastWords(session), OUTSIDE_HOURS.equals(session.getProblem()));
+    }
+
+    private String lastWords(InterviewSession session) {
+        return Objects.requireNonNullElse(session.getTranscript(), List.<TranscriptLine>of()).stream()
+                .filter(line -> CANDIDATE.equals(line.speaker())).map(TranscriptLine::text).reduce((first, second) -> second).orElse(null);
     }
 }
